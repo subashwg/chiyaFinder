@@ -4,9 +4,17 @@ import { adminOnlyAccess, publicReadAccess, staffOnlyAccess } from "./access";
 
 export const Media: CollectionConfig = {
   slug: "media",
+  labels: {
+    singular: "Photo",
+    plural: "Photos",
+  },
   admin: {
     useAsTitle: "alt",
     defaultColumns: ["filename", "alt", "updatedAt"],
+    listSearchableFields: ["alt", "filename"],
+    components: {
+      afterListTable: ["@/components/admin/CollectionEmptyState#CollectionEmptyState"],
+    },
   },
   access: {
     read: publicReadAccess,
