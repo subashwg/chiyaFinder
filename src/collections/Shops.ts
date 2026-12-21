@@ -4,6 +4,7 @@ import { MAX_DESCRIPTION_LENGTH, MAX_PHOTOS, MAX_TAGS, SHOP_DAYS } from "@/lib/c
 import { isSafeHttpUrl } from "@/lib/schemas";
 import {
   findNearbyDuplicate,
+  findNearbyShopsWithinRadius,
   prefillCoordsFromGoogleMapsLink,
   slugify,
   validateGoogleMapsLink,
@@ -39,8 +40,20 @@ export const Shops: CollectionConfig = {
   },
   admin: {
     useAsTitle: "name",
-    defaultColumns: ["name", "type", "area", "_status", "permanentlyClosed", "updatedAt"],
+    defaultColumns: ["name", "type", "area", "_status", "updatedAt"],
     listSearchableFields: ["name"],
+    components: {
+      edit: {
+        beforeDocumentControls: ["@/components/admin/ShopSaveStatus#ShopSaveStatus"],
+        SaveDraftButton: "@/components/admin/ShopSaveButtons#ShopSaveDraftButton",
+        PublishButton: "@/components/admin/ShopSaveButtons#ShopPublishButton",
+      },
+      views: {
+        list: {
+          Component: "@/components/admin/ShopsListView#ShopsListView",
+        },
+      },
+    },
   },
   access: {
     read: shopReadAccess,
@@ -85,9 +98,10 @@ export const Shops: CollectionConfig = {
           next.slug = slugify(`${next.name} ${areaPart}`.trim());
         }
 
-        // 3. Duplicate guard: same normalised name within 50 m requires confirmNotDuplicate.
+        // 3. Duplicate guard:
+        // - Same normalised name within 50 m always requires confirmNotDuplicate.
+        // - Publishing when any active (non-closed) shop is within 50 m also requires confirmNotDuplicate.
         if (
-          typeof next.name === "string" &&
           typeof next.latitude === "number" &&
           Number.isFinite(next.latitude) &&
           typeof next.longitude === "number" &&
@@ -101,33 +115,62 @@ export const Shops: CollectionConfig = {
             limit: 1000,
             depth: 0,
           });
-          const dup = findNearbyDuplicate(
-            {
-              id: originalDoc?.id ?? null,
-              name: next.name,
-              latitude: next.latitude,
-              longitude: next.longitude,
-            },
-            existing.docs
-              .filter((d) => typeof d.name === "string" && typeof d.latitude === "number" && typeof d.longitude === "number")
-              .map((d) => ({
-                id: d.id,
-                name: d.name as string,
-                latitude: d.latitude as number,
-                longitude: d.longitude as number,
-              })),
-          );
-          if (dup) {
-            throw new ValidationError({
-              collection: "shops",
-              req,
-              errors: [
-                {
-                  path: "confirmNotDuplicate",
-                  message: `A shop named "${dup.name}" already exists within 50 m. Tick "Confirm this is not a duplicate" to save anyway.`,
-                },
-              ],
-            });
+          const candidates = existing.docs
+            .filter((d) => typeof d.name === "string" && typeof d.latitude === "number" && typeof d.longitude === "number")
+            .map((d) => ({
+              id: d.id,
+              name: d.name as string,
+              latitude: d.latitude as number,
+              longitude: d.longitude as number,
+              permanentlyClosed: Boolean(d.permanentlyClosed),
+              status: typeof d._status === "string" ? d._status : "draft",
+            }));
+
+          if (typeof next.name === "string") {
+            const dup = findNearbyDuplicate(
+              {
+                id: originalDoc?.id ?? null,
+                name: next.name,
+                latitude: next.latitude,
+                longitude: next.longitude,
+              },
+              candidates,
+            );
+            if (dup) {
+              throw new ValidationError({
+                collection: "shops",
+                req,
+                errors: [
+                  {
+                    path: "confirmNotDuplicate",
+                    message: `A shop named "${dup.name}" already exists within 50 m. Tick "This is a different shop" to save anyway.`,
+                  },
+                ],
+              });
+            }
+          }
+
+          if (next._status === "published" && next.permanentlyClosed !== true) {
+            const activeNearby = findNearbyShopsWithinRadius(
+              {
+                id: originalDoc?.id ?? null,
+                latitude: next.latitude,
+                longitude: next.longitude,
+              },
+              candidates.filter((c) => c.status === "published" && !c.permanentlyClosed),
+            );
+            if (activeNearby.length > 0) {
+              throw new ValidationError({
+                collection: "shops",
+                req,
+                errors: [
+                  {
+                    path: "confirmNotDuplicate",
+                    message: `${activeNearby.length} ${activeNearby.length === 1 ? "shop is" : "shops are"} already within 50 m. Tick "This is a different shop" to publish anyway.`,
+                  },
+                ],
+              });
+            }
           }
         }
 
@@ -156,10 +199,19 @@ export const Shops: CollectionConfig = {
   },
   fields: [
     {
+      name: "formEnhancer",
+      type: "ui",
+      admin: {
+        components: {
+          Field: "@/components/admin/ShopFormEnhancer#ShopFormEnhancer",
+        },
+      },
+    },
+    {
       type: "tabs",
       tabs: [
         {
-          label: "Basics",
+          label: "1 Basics",
           fields: [
             {
               name: "name",
@@ -193,6 +245,11 @@ export const Shops: CollectionConfig = {
                   type: "relationship",
                   relationTo: "areas",
                   required: true,
+                  admin: {
+                    allowCreate: false,
+                    allowEdit: false,
+                    description: "Add new neighbourhoods under Areas -> Create New.",
+                  },
                 },
                 {
                   name: "priceLevel",
@@ -252,7 +309,7 @@ export const Shops: CollectionConfig = {
           ],
         },
         {
-          label: "Location",
+          label: "2 Location",
           fields: [
             {
               name: "mapPicker",
@@ -302,6 +359,9 @@ export const Shops: CollectionConfig = {
               admin: {
                 description:
                   "Optional google.com/maps, maps.app.goo.gl, or goo.gl/maps link. Full URLs with @lat,lng or !3dLAT!4dLNG prefill empty coordinates.",
+                components: {
+                  Field: "@/components/admin/GoogleMapsLinkField#GoogleMapsLinkField",
+                },
               },
             },
             {
@@ -318,7 +378,7 @@ export const Shops: CollectionConfig = {
           ],
         },
         {
-          label: "Hours",
+          label: "3 Hours",
           fields: [
             {
               name: "openingHours",
@@ -330,6 +390,9 @@ export const Shops: CollectionConfig = {
               admin: {
                 description:
                   "All 7 days in 24-hour HH:mm (Asia/Kathmandu). Tick 'Closes next day' for late shifts past midnight. Never copy hours from Google.",
+                components: {
+                  Field: "@/components/admin/HoursField#HoursField",
+                },
               },
               fields: [
                 {
@@ -377,7 +440,7 @@ export const Shops: CollectionConfig = {
           ],
         },
         {
-          label: "Photos",
+          label: "4 Photos",
           fields: [
             {
               name: "photos",
@@ -387,12 +450,15 @@ export const Shops: CollectionConfig = {
               maxRows: MAX_PHOTOS,
               admin: {
                 description: "Up to 3 original photos (JPEG, PNG, or WebP, max 5 MB). Never copy photos from Google.",
+                components: {
+                  Field: "@/components/admin/PhotosField#PhotosField",
+                },
               },
             },
           ],
         },
         {
-          label: "Status",
+          label: "5 Status",
           fields: [
             {
               name: "featured",
@@ -407,7 +473,11 @@ export const Shops: CollectionConfig = {
               type: "checkbox",
               defaultValue: false,
               admin: {
+                disableListColumn: true,
                 description: "Hides this shop from the public app without deleting its record or version history.",
+                components: {
+                  Field: "@/components/admin/StatusTabField#StatusTabField",
+                },
               },
             },
           ],
@@ -415,10 +485,21 @@ export const Shops: CollectionConfig = {
       ],
     },
     {
+      name: "shopSidebarCards",
+      type: "ui",
+      admin: {
+        position: "sidebar",
+        components: {
+          Field: "@/components/admin/ShopSidebarCards#ShopSidebarCards",
+        },
+      },
+    },
+    {
       name: "ratingAverage",
       type: "number",
       admin: {
         readOnly: true,
+        hidden: true,
         position: "sidebar",
         description: "Managed automatically by future customer reviews.",
       },
@@ -433,6 +514,7 @@ export const Shops: CollectionConfig = {
       defaultValue: 0,
       admin: {
         readOnly: true,
+        hidden: true,
         position: "sidebar",
         description: "Managed automatically by future customer reviews.",
       },
@@ -447,6 +529,7 @@ export const Shops: CollectionConfig = {
       relationTo: "staff",
       admin: {
         readOnly: true,
+        hidden: true,
         position: "sidebar",
       },
       access: {
@@ -460,6 +543,7 @@ export const Shops: CollectionConfig = {
       relationTo: "staff",
       admin: {
         readOnly: true,
+        hidden: true,
         position: "sidebar",
       },
       access: {

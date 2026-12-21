@@ -2,10 +2,11 @@
 
 import "leaflet/dist/leaflet.css";
 import L from "leaflet";
-import { useEffect, useMemo } from "react";
-import { MapContainer, Marker, TileLayer, useMap, useMapEvents } from "react-leaflet";
+import { useEffect, useMemo, useRef } from "react";
+import { Circle, MapContainer, Marker, TileLayer, useMap, useMapEvents } from "react-leaflet";
 import { MAX_MAP_ZOOM, OSM_ATTRIBUTION } from "@/components/map-types";
 import { OSM_TILE_URL, TOWN } from "@/lib/config";
+import { DUPLICATE_RADIUS_M } from "@/lib/constants";
 
 interface LeafletPickerInnerProps {
   latitude: number | null;
@@ -41,6 +42,43 @@ function PickerEvents({
   return null;
 }
 
+function ZoomButtons() {
+  const map = useMap();
+  const wrapRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (wrapRef.current) {
+      L.DomEvent.disableClickPropagation(wrapRef.current);
+      L.DomEvent.disableScrollPropagation(wrapRef.current);
+    }
+  }, []);
+
+  return (
+    <div ref={wrapRef} className="cf-map-zoom">
+      <button
+        type="button"
+        className="cf-map-zoom__btn"
+        aria-label="Zoom in"
+        onClick={() => map.zoomIn()}
+      >
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" width={18} height={18} aria-hidden="true">
+          <path d="M12 5v14M5 12h14" />
+        </svg>
+      </button>
+      <button
+        type="button"
+        className="cf-map-zoom__btn"
+        aria-label="Zoom out"
+        onClick={() => map.zoomOut()}
+      >
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" width={18} height={18} aria-hidden="true">
+          <path d="M5 12h14" />
+        </svg>
+      </button>
+    </div>
+  );
+}
+
 export default function LeafletPickerInner({ latitude, longitude, onPick }: LeafletPickerInnerProps) {
   const hasPoint =
     typeof latitude === "number" &&
@@ -62,29 +100,43 @@ export default function LeafletPickerInner({ latitude, longitude, onPick }: Leaf
   );
 
   return (
-    <div style={{ height: 300, width: "100%", borderRadius: 6, overflow: "hidden", border: "1px solid var(--theme-elevation-200)" }}>
+    <div className="cf-map-frame">
       <MapContainer
         center={center}
         zoom={hasPoint ? 16 : 14}
         maxZoom={MAX_MAP_ZOOM}
         attributionControl
-        zoomControl
+        zoomControl={false}
         style={{ height: "100%", width: "100%" }}
       >
         <TileLayer url={OSM_TILE_URL} attribution={OSM_ATTRIBUTION} maxZoom={MAX_MAP_ZOOM} />
+        <ZoomButtons />
         <PickerEvents latitude={latitude} longitude={longitude} onPick={onPick} />
         {hasPoint && (
-          <Marker
-            position={[latitude, longitude]}
-            icon={pinIcon}
-            draggable
-            eventHandlers={{
-              dragend(e) {
-                const pos = (e.target as L.Marker).getLatLng();
-                onPick(round6(pos.lat), round6(pos.lng));
-              },
-            }}
-          />
+          <>
+            <Circle
+              center={[latitude, longitude]}
+              radius={DUPLICATE_RADIUS_M}
+              pathOptions={{
+                color: "#14304f",
+                weight: 2,
+                dashArray: "6 6",
+                fillColor: "#f4a300",
+                fillOpacity: 0.14,
+              }}
+            />
+            <Marker
+              position={[latitude, longitude]}
+              icon={pinIcon}
+              draggable
+              eventHandlers={{
+                dragend(e) {
+                  const pos = (e.target as L.Marker).getLatLng();
+                  onPick(round6(pos.lat), round6(pos.lng));
+                },
+              }}
+            />
+          </>
         )}
       </MapContainer>
     </div>

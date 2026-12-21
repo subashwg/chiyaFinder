@@ -13,6 +13,10 @@ export const Staff: CollectionConfig = {
   admin: {
     useAsTitle: "name",
     defaultColumns: ["name", "email", "role", "updatedAt"],
+    listSearchableFields: ["name", "email"],
+    components: {
+      afterListTable: ["@/components/admin/CollectionEmptyState#CollectionEmptyState"],
+    },
   },
   access: {
     admin: staffAdminPanelAccess,
@@ -58,6 +62,9 @@ export const Staff: CollectionConfig = {
       },
       admin: {
         description: "First staff user is always Admin. Editors can manage shops, areas and media, but not delete shops or manage staff.",
+        components: {
+          Cell: "@/components/admin/RoleCell#RoleCell",
+        },
       },
     },
   ],

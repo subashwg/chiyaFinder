@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { SHOP_DAYS } from "@/lib/constants";
 import {
   findNearbyDuplicate,
+  findNearbyShopsWithinRadius,
   isValidGoogleMapsLink,
   normalizeShopName,
   prefillCoordsFromGoogleMapsLink,
@@ -128,5 +129,16 @@ describe("tags and duplicate validators", () => {
     expect(
       findNearbyDuplicate({ name: "Bhatti Chiya Point", latitude: 27.7164, longitude: 85.3123 }, existing),
     ).toBeNull();
+  });
+
+  it("finds all nearby shops within 50 m sorted nearest-first regardless of name", () => {
+    const existing = [
+      { id: "a", name: "Alpha Tea", latitude: 27.71555, longitude: 85.3123 }, // ~17 m
+      { id: "b", name: "Beta Coffee", latitude: 27.71541, longitude: 85.31231 }, // ~1 m
+      { id: "c", name: "Gamma Stall", latitude: 27.7180, longitude: 85.3123 }, // ~290 m
+    ];
+    const hits = findNearbyShopsWithinRadius({ id: "b", latitude: 27.7154, longitude: 85.3123 }, existing, 50);
+    expect(hits.map((h) => h.id)).toEqual(["a"]);
+    expect(hits[0]!.distanceM).toBeLessThan(30);
   });
 });

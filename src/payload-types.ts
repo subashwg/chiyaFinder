@@ -226,6 +226,9 @@ export interface Shop {
    */
   slug: string;
   type: 'tea_shop' | 'cafe';
+  /**
+   * Add new neighbourhoods under Areas -> Create New.
+   */
   area: number | Area;
   priceLevel?: ('budget' | 'mid-range' | 'pricey') | null;
   /**

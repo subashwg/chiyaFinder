@@ -24,6 +24,24 @@ const r2Enabled = Boolean(
 export default buildConfig({
   admin: {
     user: Staff.slug,
+    avatar: {
+      Component: "@/components/admin/AdminAvatar#AdminAvatar",
+    },
+    meta: {
+      titleSuffix: " · ChiyaFinder Admin",
+    },
+    components: {
+      Nav: "@/components/admin/AdminNav#AdminNav",
+      views: {
+        dashboard: {
+          Component: "@/components/admin/AdminDashboard#AdminDashboard",
+        },
+      },
+      graphics: {
+        Icon: "@/components/admin/AdminGraphics#AdminIcon",
+        Logo: "@/components/admin/AdminGraphics#AdminLogo",
+      },
+    },
     importMap: {
       baseDir: path.resolve(dirname),
     },

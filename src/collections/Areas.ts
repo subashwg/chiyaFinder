@@ -9,6 +9,9 @@ export const Areas: CollectionConfig = {
     useAsTitle: "name",
     defaultColumns: ["name", "slug", "updatedAt"],
     listSearchableFields: ["name"],
+    components: {
+      afterListTable: ["@/components/admin/CollectionEmptyState#CollectionEmptyState"],
+    },
   },
   access: {
     read: publicReadAccess,
@@ -43,6 +46,15 @@ export const Areas: CollectionConfig = {
       unique: true,
       admin: {
         description: "URL-safe identifier. Auto-filled from name if left blank.",
+      },
+    },
+    {
+      name: "areaCenterMap",
+      type: "ui",
+      admin: {
+        components: {
+          Field: "@/components/admin/AreaCenterMapField#AreaCenterMapField",
+        },
       },
     },
   ],

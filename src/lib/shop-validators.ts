@@ -156,6 +156,32 @@ export interface DuplicateCandidate {
   longitude: number;
 }
 
+export interface NearbyShopMatch extends DuplicateCandidate {
+  distanceM: number;
+  permanentlyClosed?: boolean;
+}
+
+export function findNearbyShopsWithinRadius(
+  candidate: { id?: string | number | null; latitude: number; longitude: number },
+  existing: readonly (DuplicateCandidate & { permanentlyClosed?: boolean })[],
+  radiusM: number = DUPLICATE_RADIUS_M,
+): NearbyShopMatch[] {
+  const matches: NearbyShopMatch[] = [];
+  for (const other of existing) {
+    if (candidate.id !== undefined && candidate.id !== null && String(other.id) === String(candidate.id)) {
+      continue;
+    }
+    const dist = haversineM(
+      { lat: candidate.latitude, lng: candidate.longitude },
+      { lat: other.latitude, lng: other.longitude },
+    );
+    if (dist <= radiusM) {
+      matches.push({ ...other, distanceM: Math.round(dist) });
+    }
+  }
+  return matches.sort((a, b) => a.distanceM - b.distanceM);
+}
+
 export function findNearbyDuplicate(
   candidate: DuplicateCandidate,
   existing: readonly DuplicateCandidate[],
