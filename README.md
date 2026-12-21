@@ -81,3 +81,12 @@ npx tsx scripts/cleanup-demo-data.ts --confirm
 | `npm run build` / `npm start` | Production build and server |
 | `npm run check` | Typecheck, ESLint, and Vitest unit tests (in-memory fixtures, no DB required) |
 | `npm run test:e2e` | Playwright E2E suite against an isolated test PostgreSQL database (`chiya_e2e_test` via `PGliteSocketServer` by default, or `TEST_DATABASE_URI` guarded by `assertSafeTestDatabase`) |
+
+## Admin theme
+
+The Payload CMS admin panel matches the public ChiyaFinder design system via CSS variables and modular extension components:
+
+- **Change colours, fonts, or radii:** Edit the `:root` and `html[data-theme="dark"]` `--cf-*` tokens at the top of [`src/styles/admin-theme.scss`](file:///c:/Users/ebpearls/Desktop/chiya-finder/src/styles/admin-theme.scss) (e.g. `--cf-ink`, `--cf-steam`, `--cf-chalk`, `--cf-ground`, `--cf-marigold`, `--cf-open`, `--cf-closed`). All Payload CSS variables (`--theme-bg`, `--theme-elevation-*`, `--font-body`, `--font-serif`) map directly to these tokens, so dark mode and collection views update automatically.
+- **Add a sidebar navigation item:** Update [`src/components/admin/AdminNavClient.tsx`](file:///c:/Users/ebpearls/Desktop/chiya-finder/src/components/admin/AdminNavClient.tsx) (add an entry to the `Work`, `Community`, or `Team` groups and pass any server counts from [`src/components/admin/AdminNav.tsx`](file:///c:/Users/ebpearls/Desktop/chiya-finder/src/components/admin/AdminNav.tsx)).
+- **Add a completeness check:** Add the rule to the 7-check array (and `stepDone` mapping) in [`src/lib/shopCompleteness.ts`](file:///c:/Users/ebpearls/Desktop/chiya-finder/src/lib/shopCompleteness.ts), plus unit tests in [`tests/unit/shop-completeness.test.ts`](file:///c:/Users/ebpearls/Desktop/chiya-finder/tests/unit/shop-completeness.test.ts). Because the Dashboard (`Needs your attention`), Shops list (`Ready for the app` plate), and Shop edit form (tab checkmarks and right sidebar checklist) all call `computeShopCompleteness`, updating that single file updates every surface.
+- **Regenerate the Payload import map after adding new `#Component` paths:** Wait for dev mode or regenerate `src/app/(payload)/admin/importMap.js` with `payload`'s `generateImportMap(config, { force: true })`.

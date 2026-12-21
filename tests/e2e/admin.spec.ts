@@ -50,7 +50,7 @@ test.describe("Admin workflow & access control", () => {
     // Publish the shop and wait for the POST /api/shops response.
     await Promise.all([
       page.waitForResponse((r) => r.url().includes("/api/shops") && r.request().method() === "POST" && r.ok()),
-      page.getByRole("button", { name: /Publish changes/i }).click(),
+      page.locator("#action-save").click(),
     ]);
 
     // Fresh public visitor at the picked coordinates sees the shop nearest-first with Get directions.
@@ -68,12 +68,12 @@ test.describe("Admin workflow & access control", () => {
 
     // Now mark it permanently closed in admin and wait for PATCH /api/shops.
     await page.goto("/admin/collections/shops");
-    await page.getByRole("link", { name: shopName }).click();
+    await page.getByRole("link", { name: shopName, exact: true }).click();
     await openTab(page, "Status");
     await page.locator("#field-permanentlyClosed").check();
     await Promise.all([
       page.waitForResponse((r) => r.url().includes("/api/shops") && r.request().method() === "PATCH" && r.ok()),
-      page.getByRole("button", { name: /Publish changes/i }).click(),
+      page.locator("#action-save").click(),
     ]);
 
     // Fresh public visitor no longer sees the closed shop.
@@ -106,7 +106,7 @@ test.describe("Admin workflow & access control", () => {
 
     await Promise.all([
       page.waitForResponse((r) => r.url().includes("/api/shops") && r.request().method() === "POST" && r.ok()),
-      page.getByRole("button", { name: /Publish changes/i }).click(),
+      page.locator("#action-save").click(),
     ]);
 
     await context.grantPermissions(["geolocation"]);
@@ -116,12 +116,12 @@ test.describe("Admin workflow & access control", () => {
 
     // Clean up by closing this test shop so subsequent tests see clean nearby results.
     await page.goto("/admin/collections/shops");
-    await page.getByRole("link", { name: shopName }).click();
+    await page.getByRole("link", { name: shopName, exact: true }).click();
     await openTab(page, "Status");
     await page.locator("#field-permanentlyClosed").check();
     await Promise.all([
       page.waitForResponse((r) => r.url().includes("/api/shops") && r.request().method() === "PATCH" && r.ok()),
-      page.getByRole("button", { name: /Publish changes/i }).click(),
+      page.locator("#action-save").click(),
     ]);
   });
 
