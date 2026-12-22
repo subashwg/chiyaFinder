@@ -8,6 +8,12 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { DUPLICATE_RADIUS_M, NEPAL_BOUNDS } from "@/lib/constants";
 import { haversineM } from "@/lib/geo";
 import { findNearbyShopsWithinRadius, type NearbyShopMatch } from "@/lib/shop-validators";
+import {
+  type AdminAreaSummary,
+  type AdminShopSummary,
+  getAdminAreasSummary,
+  getAdminShopsSummary,
+} from "./adminDirectoryCache";
 
 const LeafletPickerInner = dynamic(() => import("./LeafletPickerInner"), {
   ssr: false,
@@ -18,21 +24,6 @@ const LeafletPickerInner = dynamic(() => import("./LeafletPickerInner"), {
   ),
 });
 
-interface ExistingShopDoc {
-  id: string | number;
-  name?: string;
-  latitude?: number;
-  longitude?: number;
-  area?: number | string | { id?: number | string; name?: string } | null;
-  permanentlyClosed?: boolean;
-  _status?: string;
-}
-
-interface AreaDoc {
-  id: string | number;
-  name: string;
-}
-
 export const MapPickerField: UIFieldClientComponent = () => {
   const { id } = useDocumentInfo();
   const { value: latValue, setValue: setLat } = useField<number>({ path: "latitude" });
@@ -41,26 +32,26 @@ export const MapPickerField: UIFieldClientComponent = () => {
 
   const [geoStatus, setGeoStatus] = useState<string | null>(null);
   const [locating, setLocating] = useState(false);
-  const [shops, setShops] = useState<ExistingShopDoc[]>([]);
-  const [areas, setAreas] = useState<AreaDoc[]>([]);
+  const [shops, setShops] = useState<AdminShopSummary[]>([]);
+  const [areas, setAreas] = useState<AdminAreaSummary[]>([]);
 
   const latitude = typeof latValue === "number" && Number.isFinite(latValue) ? latValue : null;
   const longitude = typeof lngValue === "number" && Number.isFinite(lngValue) ? lngValue : null;
 
   useEffect(() => {
-    const controller = new AbortController();
-    Promise.all([
-      fetch("/api/shops?limit=500&depth=0", { signal: controller.signal }).then((r) => (r.ok ? r.json() : null)),
-      fetch("/api/areas?limit=200&depth=0", { signal: controller.signal }).then((r) => (r.ok ? r.json() : null)),
-    ])
-      .then(([shopsJson, areasJson]) => {
-        if (shopsJson?.docs) setShops(shopsJson.docs as ExistingShopDoc[]);
-        if (areasJson?.docs) setAreas(areasJson.docs as AreaDoc[]);
+    let active = true;
+    Promise.all([getAdminShopsSummary(), getAdminAreasSummary()])
+      .then(([shopsDocs, areasDocs]) => {
+        if (!active) return;
+        setShops(shopsDocs);
+        setAreas(areasDocs);
       })
       .catch(() => {
         // Non-blocking: server validation still enforces duplicate rules on save.
       });
-    return () => controller.abort();
+    return () => {
+      active = false;
+    };
   }, []);
 
   const handlePick = useCallback(

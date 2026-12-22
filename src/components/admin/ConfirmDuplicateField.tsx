@@ -5,6 +5,7 @@ import type { CheckboxFieldClientComponent } from "payload";
 import { useEffect, useState } from "react";
 import { DUPLICATE_RADIUS_M } from "@/lib/constants";
 import { findNearbyShopsWithinRadius } from "@/lib/shop-validators";
+import { getAdminShopsSummary } from "./adminDirectoryCache";
 
 export const ConfirmDuplicateField: CheckboxFieldClientComponent = (props) => {
   const { path, field } = props;
@@ -18,22 +19,12 @@ export const ConfirmDuplicateField: CheckboxFieldClientComponent = (props) => {
     if (typeof lat !== "number" || !Number.isFinite(lat) || typeof lng !== "number" || !Number.isFinite(lng)) {
       return;
     }
-    const controller = new AbortController();
+    let active = true;
     const timer = setTimeout(async () => {
       try {
-        const res = await fetch("/api/shops?limit=500&depth=0", { signal: controller.signal });
-        if (!res.ok) return;
-        const data = (await res.json()) as {
-          docs?: Array<{
-            id: string | number;
-            name?: string;
-            latitude?: number;
-            longitude?: number;
-            permanentlyClosed?: boolean;
-            _status?: string;
-          }>;
-        };
-        const candidates = (data.docs ?? [])
+        const docs = await getAdminShopsSummary();
+        if (!active) return;
+        const candidates = docs
           .filter(
             (d) =>
               d._status === "published" &&
@@ -60,8 +51,8 @@ export const ConfirmDuplicateField: CheckboxFieldClientComponent = (props) => {
     }, 300);
 
     return () => {
+      active = false;
       clearTimeout(timer);
-      controller.abort();
     };
   }, [id, lat, lng]);
 

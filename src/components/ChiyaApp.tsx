@@ -1,13 +1,13 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useNearbyQuery, useSearchQuery } from "@/hooks/queries";
 import { useDebounced, useOnline } from "@/hooks/useEnvironment";
 import { useLocation } from "@/hooks/useLocation";
 import { RADIUS, TOWN } from "@/lib/config";
 import { applyFilters, activeFilterCount, DEFAULT_FILTERS, sortPlaces, type Filters, type SortKey } from "@/lib/filters";
 import { formatDistance, haversineM } from "@/lib/geo";
-import type { Place } from "@/lib/schemas";
+import type { Place, PlacesResponse } from "@/lib/schemas";
 import { BottomSheet, type Snap } from "./BottomSheet";
 import { Brand } from "./Brand";
 import { FilterBar, radiusLabel } from "./FilterBar";
@@ -19,7 +19,7 @@ import { EmptyState, ErrorState, ListSkeleton, LocationBanner, OfflineBanner, Pe
 
 const TOWN_CENTER = { lat: TOWN.lat, lng: TOWN.lng };
 
-export function ChiyaApp() {
+export function ChiyaApp({ initialTownData = null }: { initialTownData?: PlacesResponse | null }) {
   const location = useLocation();
   const online = useOnline();
 
@@ -44,7 +44,12 @@ export function ChiyaApp() {
   const mode: "nearby" | "search" | "town" = q ? "search" : origin ? "nearby" : "town";
 
   const nearbyQuery = useNearbyQuery(origin, searchRadius, mode === "nearby");
-  const searchQuery = useSearchQuery({ q, area: areaName, origin, radiusM: searchRadius }, !waiting && mode !== "nearby");
+  const useInitial = initialTownData && mode === "town" && !q && areaName === TOWN.name && !origin ? initialTownData : undefined;
+  const searchQuery = useSearchQuery(
+    { q, area: areaName, origin, radiusM: searchRadius },
+    !waiting && mode !== "nearby",
+    useInitial,
+  );
   const active = mode === "nearby" ? nearbyQuery : searchQuery;
   const data = active.data;
 
@@ -88,25 +93,28 @@ export function ChiyaApp() {
             : "Tea shops around you"
           : `Popular in ${areaName}`;
 
-  function openDetails(place: Place) {
+  const openDetails = useCallback((place: Place) => {
     setSelectedId(place.id);
     setDetail(place);
     setSnap("full");
-  }
+  }, []);
 
-  function closeDetail() {
+  const closeDetail = useCallback(() => {
     setDetail(null);
     setSnap("half");
-  }
+  }, []);
 
-  function onMapSelect(id: string) {
-    setSelectedId(id);
-    // If a detail view is open, follow the person to the pin they tapped.
-    if (detail) {
-      const next = visible.find((p) => p.id === id);
-      if (next) setDetail(next);
-    }
-  }
+  const onMapSelect = useCallback(
+    (id: string) => {
+      setSelectedId(id);
+      // If a detail view is open, follow the person to the pin they tapped.
+      if (detail) {
+        const next = visible.find((p) => p.id === id);
+        if (next) setDetail(next);
+      }
+    },
+    [detail, visible],
+  );
 
   function useMyLocation() {
     setSkipLocation(false);

@@ -3,7 +3,7 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { ApiError, fetchDetail, fetchNearby, fetchSearch } from "@/lib/api-client";
 import { roundCoord } from "@/lib/geo";
-import type { LatLng } from "@/lib/schemas";
+import type { LatLng, PlacesResponse } from "@/lib/schemas";
 
 /** Retry once for flaky networks, but never for "slow down" or "not found". */
 const retry = (count: number, error: unknown) =>
@@ -23,12 +23,18 @@ export function useNearbyQuery(origin: LatLng | null, radiusM: number, enabled: 
   });
 }
 
-export function useSearchQuery(params: { q: string; area: string; origin: LatLng | null; radiusM: number }, enabled: boolean) {
+export function useSearchQuery(
+  params: { q: string; area: string; origin: LatLng | null; radiusM: number },
+  enabled: boolean,
+  initialData?: PlacesResponse,
+) {
   const o = params.origin ? snap(params.origin) : null;
   return useQuery({
     queryKey: ["search", params.q, o ? null : params.area, o?.lat, o?.lng, o ? params.radiusM : null],
     queryFn: ({ signal }) => fetchSearch({ q: params.q, area: params.area, origin: o, radiusM: params.radiusM }, signal),
     enabled,
+    initialData,
+    staleTime: 60_000,
     placeholderData: keepPreviousData,
     retry,
   });

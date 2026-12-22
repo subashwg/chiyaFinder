@@ -1,5 +1,6 @@
 "use client";
 
+import { memo } from "react";
 import { cn } from "@/lib/cn";
 import type { Place } from "@/lib/schemas";
 import { DirectionsButton } from "./DirectionsButton";
@@ -12,7 +13,7 @@ interface ShopRowProps {
   onDetails: (place: Place) => void;
 }
 
-export function ShopRow({ place, selected, onSelect, onDetails }: ShopRowProps) {
+export const ShopRow = memo(function ShopRow({ place, selected, onSelect, onDetails }: ShopRowProps) {
   return (
     <li
       id={`shop-${place.id}`}
@@ -46,6 +47,7 @@ export function ShopRow({ place, selected, onSelect, onDetails }: ShopRowProps) 
             src={place.photoUrl}
             alt=""
             loading="lazy"
+            decoding="async"
             width={56}
             height={56}
             className="h-14 w-14 shrink-0 rounded-plate border-2 border-ink object-cover"
@@ -65,4 +67,4 @@ export function ShopRow({ place, selected, onSelect, onDetails }: ShopRowProps) 
       </div>
     </li>
   );
-}
+});

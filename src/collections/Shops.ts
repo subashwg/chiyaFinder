@@ -234,6 +234,7 @@ export const Shops: CollectionConfig = {
                   name: "type",
                   type: "select",
                   required: true,
+                  index: true,
                   defaultValue: "tea_shop",
                   options: [
                     { label: "Tea shop", value: "tea_shop" },
@@ -245,6 +246,7 @@ export const Shops: CollectionConfig = {
                   type: "relationship",
                   relationTo: "areas",
                   required: true,
+                  index: true,
                   admin: {
                     allowCreate: false,
                     allowEdit: false,
@@ -327,6 +329,7 @@ export const Shops: CollectionConfig = {
                   name: "latitude",
                   type: "number",
                   required: true,
+                  index: true,
                   validate: validateLatitude,
                   admin: {
                     step: 0.000001,
@@ -337,6 +340,7 @@ export const Shops: CollectionConfig = {
                   name: "longitude",
                   type: "number",
                   required: true,
+                  index: true,
                   validate: validateLongitude,
                   admin: {
                     step: 0.000001,
@@ -472,6 +476,7 @@ export const Shops: CollectionConfig = {
               name: "permanentlyClosed",
               type: "checkbox",
               defaultValue: false,
+              index: true,
               admin: {
                 disableListColumn: true,
                 description: "Hides this shop from the public app without deleting its record or version history.",
