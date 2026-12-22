@@ -5,9 +5,7 @@ interface Entry {
 
 /**
  * Tiny in-memory TTL cache with in-flight de-duplication.
- * Per server instance only. On serverless hosts each instance has its own copy, which is
- * fine for short-lived caching, and the lifetime is kept to minutes on purpose
- * (Google's terms do not allow keeping Places content for long).
+ * Per server instance only; entries expire within minutes so CMS edits stay fresh.
  */
 export class TtlCache {
   private store = new Map<string, Entry>();

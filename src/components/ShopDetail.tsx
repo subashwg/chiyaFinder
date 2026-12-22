@@ -46,7 +46,7 @@ export function ShopDetail({ place, onBack }: ShopDetailProps) {
 
   const distance = place.distanceM !== null ? formatDistance(place.distanceM).text : null;
   const walk = place.distanceM !== null && place.distanceM <= 3_000 ? walkingMinutes(place.distanceM) : null;
-  const googleMapsLink = shop.googleMapsLink ?? detail?.mapsUri ?? null;
+  const googleMapsLink = shop.googleMapsLink ?? null;
 
   return (
     <article aria-labelledby="detail-title" data-testid="shop-detail" className="pb-8">
@@ -64,6 +64,8 @@ export function ShopDetail({ place, onBack }: ShopDetailProps) {
             alt={`${place.name}`}
             width={800}
             height={450}
+            decoding="async"
+            fetchPriority="high"
             className="aspect-video w-full object-cover"
             onError={() => setPhotoFailed(true)}
           />

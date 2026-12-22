@@ -24,23 +24,3 @@ export const SHOP_DAYS = [
 ] as const;
 
 export type ShopDay = (typeof SHOP_DAYS)[number];
-
-/** Original shipped dummy shop names (plus any generated sample names) for cleanup-demo-data.ts. */
-export const DEMO_SHOP_NAMES = [
-  "Sunrise Chiya Pasal",
-  "Tin Roof Tea Corner",
-  "Masala Cup",
-  "Gola Chiya Ghar",
-  "Steel Glass Tea House",
-  "Newari Chiya Tol",
-  "Kettle and Kin",
-  "Morning Chowk Tea Stall",
-  "Himali Bubble Tea",
-  "Dhunge Dhara Chiya",
-  "Lalupate Tea Lounge",
-  "Bridge Side Chiya",
-  "Pahenlo Masala Chiya",
-  "Hilltop Tea Terrace",
-  "Lakeside Chiya Corner",
-  "Phewa Tea Stall",
-] as const;

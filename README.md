@@ -49,23 +49,8 @@ Open **Shops → Create New**:
 
 ### 4. Publish, edit, or close a shop
 - **Save Draft** keeps the shop hidden from the public app, REST, and GraphQL APIs.
-- **Publish changes** makes the shop live on `/` immediately and invalidates the 5-minute server cache.
-- **Close a shop without deleting:** Open the shop, go to the **Status** tab, tick **Permanently Closed**, and click **Publish changes**. It disappears from the public app immediately while preserving its record and version history.
-
-## Cleaning up old demo records
-
-If an older database still contains seeded demo shops, inspect and remove them safely with [`scripts/cleanup-demo-data.ts`](file:///c:/Users/ebpearls/Desktop/chiya-finder/scripts/cleanup-demo-data.ts):
-
-```bash
-# 1. Always run a dry run first (prints DB name, total count, and matched records)
-npx tsx scripts/cleanup-demo-data.ts
-
-# 2. Take a PostgreSQL backup before deleting
-pg_dump "$DATABASE_URI" > backup-before-cleanup.sql
-
-# 3. Run the real cleanup
-npx tsx scripts/cleanup-demo-data.ts --confirm
-```
+- **Publish** makes the shop live on `/` immediately and invalidates the 5-minute server cache.
+- **Close a shop without deleting:** Open the shop, go to the **5 Status** tab, tick **Closed for good**, and click **Publish**. It disappears from the public app immediately while preserving its record and version history.
 
 ## Architecture & OSM compliance
 
